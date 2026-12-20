@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11101b">
+  <title>AnonChat</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root { color-scheme: dark; --bg:#11101b; --panel:#1b1929; --muted:#a6a1b8; --purple:#8b5cf6; --line:#302b43; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:22px 16px 30px; background:radial-gradient(ellipse at top,#282044 0%,var(--bg) 48%); color:#f7f4ff; font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; }
+    .app { max-width:520px; margin:0 auto; }
+    .top { display:flex; align-items:center; justify-content:space-between; margin:8px 0 24px; }
+    .brand { font-size:24px; font-weight:800; letter-spacing:-.7px; }
+    .brand span { color:#b69aff; }
+    .tag { color:#d7caff; background:#332653; border:1px solid #4d3975; border-radius:999px; padding:6px 10px; font-size:12px; }
+    h1 { font-size:27px; line-height:1.15; margin:0 0 8px; }
+    .sub { color:var(--muted); margin:0 0 22px; }
+    .card { background:rgba(27,25,41,.94); border:1px solid var(--line); border-radius:20px; padding:18px; margin:14px 0; box-shadow:0 12px 35px #0003; }
+    .card h2 { font-size:17px; margin:0 0 12px; }
+    .linkbox { display:flex; gap:8px; align-items:center; }
+    .link { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#d8caff; background:#11101b; border:1px solid var(--line); border-radius:12px; padding:12px; font-size:13px; }
+    button { border:0; border-radius:13px; padding:12px 15px; background:var(--purple); color:white; font-weight:700; font-size:14px; cursor:pointer; }
+    button.secondary { width:100%; margin-top:10px; background:#302746; border:1px solid #4b3b69; }
+    .muted { color:var(--muted); font-size:13px; }
+    .message { padding:13px 0; border-top:1px solid var(--line); }
+    .message:first-of-type { border-top:0; }
+    .message p { margin:5px 0 10px; }
+    .pill { display:inline-block; font-size:11px; color:#cbbaff; background:#302746; padding:4px 8px; border-radius:999px; }
+    .nav { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:18px 0; }
+    .nav button { background:#211d31; border:1px solid var(--line); padding:12px 6px; }
+    .nav button.active { background:#3a2a5d; border-color:#7755bd; }
+    .notice { color:#bdb6ce; font-size:12px; text-align:center; margin:22px 8px 0; }
+    #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#302746; padding:10px 15px; border-radius:12px; opacity:0; transition:opacity .2s; pointer-events:none; }
+    #toast.show { opacity:1; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top"><div class="brand">Anon<span>Chat</span></div><div class="tag">MINI APP</div></header>
+    <h1>Твоя анонимность —<br>твой выбор</h1>
+    <p class="sub">Получай сообщения и отвечай на них в одном месте.</p>
+
+    <section class="card">
+      <h2>Твоя персональная ссылка</h2>
+      <div class="linkbox">
+        <div class="link" id="profileLink">Ссылка появится после подключения</div>
+        <button id="copyBtn">Копировать</button>
+      </div>
+      <p class="muted">Поделись ссылкой, чтобы получать анонимные сообщения.</p>
+    </section>
+
+    <nav class="nav">
+      <button class="active" data-tab="inbox">Входящие</button>
+      <button data-tab="ai">ИИ-чат</button>
+      <button data-tab="settings">Настройки</button>
+    </nav>
+
+    <section class="card" id="inbox">
+      <h2>Входящие сообщения</h2>
+      <div class="message"><span class="pill">Демо-сообщение</span><p>Здесь будут появляться анонимные сообщения.</p><span class="muted">Ответы подключим к твоему боту на следующем шаге.</span></div>
+    </section>
+    <section class="card" id="ai" hidden>
+      <h2>ИИ-чат</h2>
+      <p class="muted">Отдельный чат с ИИ появится после подключения серверной части и API-ключа.</p>
+    </section>
+    <section class="card" id="settings" hidden>
+      <h2>Настройки</h2>
+      <p class="muted">Здесь позже добавим блокировки, уведомления и настройки профиля.</p>
+    </section>
+    <p class="notice">Это начальный макет. Сообщения и личные данные пока не загружаются.</p>
+  </main>
+  <div id="toast">Скопировано</div>
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+    const toast = document.getElementById('toast');
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      const value = document.getElementById('profileLink').textContent;
+      try { await navigator.clipboard.writeText(value); toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),1400); }
+      catch { toast.textContent = 'Ссылка ещё не подключена'; toast.classList.add('show'); setTimeout(()=>{toast.classList.remove('show');toast.textContent='Скопировано';},1600); }
+    });
+    document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active', b===btn));
+      ['inbox','ai','settings'].forEach(id=>document.getElementById(id).hidden=id!==btn.dataset.tab);
+    }));
+  </script>
+</body>
+</html>
